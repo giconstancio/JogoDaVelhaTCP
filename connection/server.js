@@ -1,4 +1,5 @@
 const net = require("net"); // módulo nativo para lidar com Sockets TCP
+const { isValidMove, validateVictory, verifyDraw } = require("../logic/gameLogic");
 
 let players = [];
 let board = Array(9).fill(null);
@@ -36,9 +37,34 @@ const server = net.createServer((socket) => {
       console.log(`Mensagem de ${playerId}:`, message);
 
       if (message.type === "MOVE") {
-        //Futuras validações de movimento e jogo
-        //Exemplo de mensagem: { type: 'MOVE', position: 0 }
+        if (!isValidMove(board, message.position, currentTurn, playerId)) {
+          socket.write(JSON.stringify({ type: "INVALID_MOVE", message: "Jogada inválida ou não é sua vez!" }));
+          return;
+        }
+
         board[message.position] = playerId;
+
+        if (validateVictory(board, playerId)) {
+          broadcast({
+            type: "GAME_OVER",
+            result: "WINNER",
+            winner: playerId,
+            board: board
+          });
+          resetGame();
+          return;
+        }
+
+        if (verifyDraw(board)) {
+          broadcast({
+            type: "GAME_OVER",
+            result: "DRAW",
+            board: board
+          });
+          resetGame();
+          return;
+        }
+
         currentTurn = currentTurn === "X" ? "O" : "X";
 
         broadcast({
@@ -57,8 +83,7 @@ const server = net.createServer((socket) => {
     console.log(`Conexão com o Jogador ${playerId} encerrada.`);
     players = players.filter((p) => p.id !== playerId);
 
-    board = Array(9).fill(null);
-    currentTurn = "X";
+    resetGame();
 
     if (players.length > 0) {
       broadcast({
@@ -85,3 +110,8 @@ server.listen(PORT, () => {
   console.log(`Servidor de Redes rodando na porta ${PORT}.`);
   console.log("Aguardando conexões de TCP.");
 });
+
+function resetGame() {
+  board = Array(9).fill(null);
+  currentTurn = "X";
+}
