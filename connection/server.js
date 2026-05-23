@@ -52,6 +52,10 @@ const server = net.createServer((socket) => {
             board: board
           });
           resetGame();
+          setTimeout(() => {
+            broadcast({ type: "STATE_UPDATE", board: board, turn: currentTurn });
+          }, 3000);
+
           return;
         }
 
@@ -62,6 +66,24 @@ const server = net.createServer((socket) => {
             board: board
           });
           resetGame();
+          setTimeout(() => {
+            broadcast({ type: "STATE_UPDATE", board: board, turn: currentTurn });
+          }, 3000);
+
+          return;
+        }
+
+        if (verifyDraw(board)) {
+          broadcast({
+            type: "GAME_OVER",
+            result: "DRAW",
+            board: board
+          });
+          resetGame();
+          setTimeout(() => {
+            broadcast({ type: "STATE_UPDATE", board: board, turn: currentTurn });
+          }, 3000);
+
           return;
         }
 
@@ -93,7 +115,6 @@ const server = net.createServer((socket) => {
     }
   });
 
-  //O evento 'error' serve apenas para registrar o erro no terminal, sem intervir no jogo
   socket.on("error", (err) => {
     if (err.code === "ECONNRESET") {
       console.log(
